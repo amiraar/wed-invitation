@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { fadeUpVariant, staggerContainerVariant } from '@/lib/motion';
 import { eventTypeLabel, formatDateID, formatTime } from '@/lib/format';
 import SectionHeading from './SectionHeading';

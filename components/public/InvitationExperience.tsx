@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, MotionConfig } from 'framer-motion';
+import { AnimatePresence, MotionConfig } from 'motion/react';
 import Navbar, { type NavSection } from './Navbar';
 import CoverOverlay from './CoverOverlay';
 import HeroSection from './HeroSection';
