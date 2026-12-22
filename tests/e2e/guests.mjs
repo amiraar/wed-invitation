@@ -366,6 +366,15 @@ await step('Dashboard: guest-based stats', async () => {
   // Budi + Siti remain (Rina was deleted). Locator waits instead of waitForFunction (CSP blocks eval).
   await page.locator('.admin-card').filter({ hasText: 'Invited Guests' }).filter({ hasText: /Invited Guests\s*2$/ }).waitFor({ timeout: 10000 });
 });
+await step('Dashboard: per-event chart with invited and attending bars', async () => {
+  const chart = page.locator('[data-chart]');
+  await chart.locator('.recharts-bar-rectangle').first().waitFor({ timeout: 10000 });
+  const invitedEvents = Number(db(`SELECT (bool_or(invite_lamaran))::int + (bool_or(invite_akad))::int + (bool_or(invite_resepsi))::int FROM guests`));
+  const ticks = await chart.locator('.recharts-xAxis .recharts-cartesian-axis-tick-value').allTextContents();
+  assert(ticks.length === invitedEvents, `x-axis events: ${ticks.join(', ')} (expected ${invitedEvents})`);
+  const legend = await chart.textContent();
+  assert(legend.includes('Invited guests') && legend.includes('Attending (people)'), `legend: ${legend}`);
+});
 
 // ---------- Regression ----------
 await step('Regression: RSVP export (BOM, decoded names, ISO dates)', async () => {
