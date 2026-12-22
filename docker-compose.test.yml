@@ -16,6 +16,8 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+      # First-time setup can take ~2 minutes on a slow Docker disk; failures in this window do not count.
+      start_period: 180s
   neon-proxy:
     image: ghcr.io/timowilhelm/local-neon-http-proxy:main
     environment:
