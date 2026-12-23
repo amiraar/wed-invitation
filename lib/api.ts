@@ -11,6 +11,13 @@ export function jsonError(message: string, status = 400): NextResponse {
   return NextResponse.json({ success: false, error: message }, { status });
 }
 
+// 429 with Retry-After: the whole seconds until the rate limit window ends (at least 1).
+export function jsonRateLimited(message: string, resetAt: number): NextResponse {
+  const response = jsonError(message, 429);
+  response.headers.set('Retry-After', String(Math.max(1, Math.ceil((resetAt - Date.now()) / 1000))));
+  return response;
+}
+
 // Names the rejected fields so the admin UI can show what to fix; never echoes values.
 export function jsonValidationError(error: ZodError): NextResponse {
   const fields = error.issues.map((issue) => {

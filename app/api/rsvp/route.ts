@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { sql } from '@/lib/db';
-import { jsonError, jsonSuccess, getClientIp } from '@/lib/api';
+import { jsonError, jsonRateLimited, jsonSuccess, getClientIp } from '@/lib/api';
 import { verifyAuth } from '@/lib/auth';
 import { rateLimit } from '@/lib/rateLimit';
 import { GuestRSVPSchema } from '@/lib/validations';
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
   const limit = await limiter(`rsvp:${ip}`);
   if (!limit.success) {
-    return jsonError('RSVP submission limit reached. Please try again later.', 429);
+    return jsonRateLimited('RSVP submission limit reached. Please try again later.', limit.resetAt);
   }
 
   const body = await request.json().catch(() => null);

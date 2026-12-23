@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { sql } from '@/lib/db';
 import { LoginSchema } from '@/lib/validations';
 import { rateLimit } from '@/lib/rateLimit';
-import { getClientIp, jsonError, jsonSuccess } from '@/lib/api';
+import { getClientIp, jsonError, jsonRateLimited, jsonSuccess } from '@/lib/api';
 import { setAuthCookie, signToken } from '@/lib/auth';
 import { verifyPassword } from '@/lib/hash';
 import { logSecurityEvent } from '@/lib/securityLog';
@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
   const limit = await limiter(`login:${ip}`);
   if (!limit.success) {
     logSecurityEvent('login_rate_limited', { ip });
-    return jsonError('Too many login attempts. Please try again later.', 429);
+    return jsonRateLimited('Too many login attempts. Please try again later.', limit.resetAt);
   }
 
   const body = await request.json().catch(() => null);

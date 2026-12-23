@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { sql } from '@/lib/db';
-import { jsonError, jsonSuccess, getClientIp } from '@/lib/api';
+import { jsonError, jsonRateLimited, jsonSuccess, getClientIp } from '@/lib/api';
 import { verifyAuth } from '@/lib/auth';
 import { rateLimit } from '@/lib/rateLimit';
 import { getCache, setCache } from '@/lib/cache';
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
   const limit = await limiter(`guestbook:${ip}`);
   if (!limit.success) {
-    return jsonError('Message submission limit reached. Please try again later.', 429);
+    return jsonRateLimited('Message submission limit reached. Please try again later.', limit.resetAt);
   }
 
   const body = await request.json().catch(() => null);
@@ -58,8 +58,9 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return jsonError('Your message must be between 5 and 1000 characters.', 400);
 
   const payload = parsed.data;
-  if (!(await tokenLimiter(`guestbook-token:${payload.token}`)).success) {
-    return jsonError('Message submission limit reached. Please try again later.', 429);
+  const tokenLimit = await tokenLimiter(`guestbook-token:${payload.token}`);
+  if (!tokenLimit.success) {
+    return jsonRateLimited('Message submission limit reached. Please try again later.', tokenLimit.resetAt);
   }
 
   const guest = await getGuestByToken(payload.token);
