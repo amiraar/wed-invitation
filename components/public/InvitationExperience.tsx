@@ -130,6 +130,7 @@ export default function InvitationExperience({ data, guest }: Props) {
             coverImageUrl={wedding.cover_image_url}
             dateLabel={dateLabel}
             venueLine={mainEvent?.venue_name ?? ''}
+            opened={opened}
           />
           <CountdownSection targetDate={mainEventTarget} dateLabel={dateLabel} />
           {hasStory && <StorySection quote={wedding.opening_quote} body={wedding.story_body} />}
