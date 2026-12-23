@@ -324,6 +324,16 @@ await step('Wishes: another guest sends a wish with their name', async () => {
   const r = await sendWish(pub, 'Happy wedding! Love, Rina');
   assert((await r).status() === 200, 'rejected');
 });
+await step('Wishes: sending the same wish again is accepted but stored once', async () => {
+  // A made-up client address keeps this request away from the per-address limit used above.
+  const again = await pub.request.post(BASE + '/api/guestbook', {
+    headers: { 'X-Forwarded-For': '203.0.113.50' },
+    data: { token: tokenOf('Rina'), message: '  Happy wedding! Love, Rina  ', is_anonymous: false }
+  });
+  assert(again.status() === 200, `status ${again.status()}`);
+  const count = db("SELECT count(*) FROM guestbook WHERE message = 'Happy wedding! Love, Rina'");
+  assert(count === '1', `stored ${count} times`);
+});
 await step('Admin wishes: real name + badge; after approval public shows "Someone"', async () => {
   await go(page, BASE + '/admin/guestbook');
   const row = page.getByRole('row').filter({ hasText: 'semoga santai dan masuk surga' });

@@ -69,11 +69,15 @@ export async function POST(request: NextRequest) {
   const moderation = moderateMessage(payload.message);
   if (!moderation.ok) return jsonError(MODERATION_ERRORS[moderation.reason], 400);
 
-  // The name comes from the guest list, never from the request.
+  // The name comes from the guest list, never from the request. The same wish from the same guest
+  // (a double tap, a resend after a lost reply) is stored once; the guest still gets the same answer.
+  const message = sanitizeText(payload.message);
   await sql`
     INSERT INTO guestbook (guest_id, name, message, is_anonymous, is_approved)
-    SELECT g.id, g.name, ${sanitizeText(payload.message)}, ${payload.is_anonymous}, FALSE
-    FROM guests g WHERE g.id = ${guest.id}
+    SELECT g.id, g.name, ${message}, ${payload.is_anonymous}, FALSE
+    FROM guests g
+    WHERE g.id = ${guest.id}
+      AND NOT EXISTS (SELECT 1 FROM guestbook w WHERE w.guest_id = g.id AND w.message = ${message})
   `;
 
   return jsonSuccess({ submitted: true });
