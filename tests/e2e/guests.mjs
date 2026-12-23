@@ -375,6 +375,17 @@ await step('Dashboard: per-event chart with invited and attending bars', async (
   const legend = await chart.textContent();
   assert(legend.includes('Invited guests') && legend.includes('Attending (people)'), `legend: ${legend}`);
 });
+await step('Dashboard chart: y-axis ends at the tallest bar, evenly spaced, no empty steps on top', async () => {
+  // Tallest value, read from the per-event cards ("N attending · M invited").
+  const cards = await page.locator('.admin-card').filter({ hasText: /attending · \d+ invited/ }).allTextContents();
+  const max = Math.max(...cards.flatMap((t) => (t.match(/(\d+) attending · (\d+) invited/) || []).slice(1).map(Number)));
+  const yTicks = (await page.locator('[data-chart] .recharts-yAxis .recharts-cartesian-axis-tick-value').allTextContents()).map(Number);
+  const step = yTicks[1] - yTicks[0];
+  assert(yTicks[0] === 0 && step > 0, `y ticks: ${yTicks.join(', ')}`);
+  assert(yTicks.every((v, i) => v === i * step), `uneven y ticks: ${yTicks.join(', ')}`);
+  const top = yTicks[yTicks.length - 1];
+  assert(top >= max && top - step < Math.max(max, 1), `y-axis top ${top} for tallest bar ${max} (ticks ${yTicks.join(', ')})`);
+});
 
 // ---------- Regression ----------
 await step('Regression: RSVP export (BOM, decoded names, ISO dates)', async () => {
