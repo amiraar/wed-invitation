@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, MotionConfig } from 'framer-motion';
+import { AnimatePresence, MotionConfig } from 'motion/react';
 import Navbar, { type NavSection } from './Navbar';
 import CoverOverlay from './CoverOverlay';
 import HeroSection from './HeroSection';
@@ -130,6 +130,7 @@ export default function InvitationExperience({ data, guest }: Props) {
             coverImageUrl={wedding.cover_image_url}
             dateLabel={dateLabel}
             venueLine={mainEvent?.venue_name ?? ''}
+            opened={opened}
           />
           <CountdownSection targetDate={mainEventTarget} dateLabel={dateLabel} />
           {hasStory && <StorySection quote={wedding.opening_quote} body={wedding.story_body} />}
