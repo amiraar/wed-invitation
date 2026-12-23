@@ -385,6 +385,21 @@ await step('Dashboard: per-event chart with invited and attending bars', async (
   const legend = await chart.textContent();
   assert(legend.includes('Invited guests') && legend.includes('Attending (people)'), `legend: ${legend}`);
 });
+await step('Dashboard chart: legend follows the bar order, axis labels use the admin muted colour', async () => {
+  const chart = page.locator('[data-chart]');
+  const legend = await chart.locator('.recharts-legend-wrapper').textContent();
+  assert(legend === 'Invited guestsAttending (people)', `legend order: ${legend}`);
+  const { fills, muted } = await chart.evaluate((el) => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--adm-text-muted)';
+    el.appendChild(probe);
+    const muted = getComputedStyle(probe).color;
+    probe.remove();
+    const fills = [...el.querySelectorAll('.recharts-cartesian-axis-tick-value')].map((t) => getComputedStyle(t).fill);
+    return { fills, muted };
+  });
+  assert(fills.length > 0 && fills.every((f) => f === muted), `axis label fill ${fills.join(', ')} vs muted ${muted}`);
+});
 await step('Dashboard chart: y-axis ends at the tallest bar, evenly spaced, no empty steps on top', async () => {
   // Tallest value, read from the per-event cards ("N attending · M invited").
   const cards = await page.locator('.admin-card').filter({ hasText: /attending · \d+ invited/ }).allTextContents();

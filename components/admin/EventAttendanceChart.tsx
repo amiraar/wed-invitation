@@ -21,6 +21,8 @@ const chartConfig = {
   attending: { label: 'Attending (people)', color: 'var(--adm-success)' }
 } satisfies ChartConfig;
 
+const AXIS_TICK = { fill: 'var(--adm-text-muted)' };
+
 /**
  * Whole-number y-axis ticks from 0 that end at or just above the tallest bar, at most 4 even steps (1, 2, 5, 10, 20, ...).
  * Recharts' own ticks always fill its tickCount (5), so a tallest bar of 1 got an axis up to 4.
@@ -45,8 +47,10 @@ export default function EventAttendanceChart({ data }: { data: EventAttendance[]
     <ChartContainer config={chartConfig} className="aspect-auto h-64 w-full">
       <BarChart accessibilityLayer data={data}>
         <CartesianGrid vertical={false} />
-        <XAxis dataKey="event" tickLine={false} axisLine={false} tickMargin={10} />
+        {/* Recharts v3 sets the tick colour as an inline style, so CSS on the container can't reach it. */}
+        <XAxis dataKey="event" tickLine={false} axisLine={false} tickMargin={10} tick={AXIS_TICK} />
         <YAxis
+          tick={AXIS_TICK}
           allowDecimals={false}
           domain={[0, ticks[ticks.length - 1]]}
           ticks={ticks}
@@ -56,7 +60,11 @@ export default function EventAttendanceChart({ data }: { data: EventAttendance[]
         />
         {/* Wider than the default 8rem so "Attending (people)" doesn't touch its value. */}
         <ChartTooltip content={<ChartTooltipContent className="min-w-[12rem]" />} />
-        <ChartLegend content={<ChartLegendContent />} />
+        {/* Recharts v3 sorts legend items by label by default; keep them in the bars' order. */}
+        <ChartLegend
+          content={<ChartLegendContent />}
+          itemSorter={(item) => Object.keys(chartConfig).indexOf(String(item.dataKey))}
+        />
         <Bar dataKey="invited" fill="var(--color-invited)" radius={4} />
         <Bar dataKey="attending" fill="var(--color-attending)" radius={4} />
       </BarChart>
