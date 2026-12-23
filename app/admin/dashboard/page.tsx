@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import StatCard from '@/components/admin/StatCard';
+import EventAttendanceChart from '@/components/admin/EventAttendanceChart';
 import RSVPTable from '@/components/admin/RSVPTable';
 import { eventTypeLabel } from '@/lib/format';
 import type { EventType, GuestbookItem, GuestItem, RSVPItem } from '@/lib/types';
@@ -71,6 +72,15 @@ export default function DashboardPage() {
               </p>
             </div>
           ))}
+        </div>
+      )}
+
+      {perEvent.length > 0 && (
+        <div className="admin-card p-4">
+          <h2 className="mb-3 font-display text-lg italic" style={{ color: 'var(--adm-heading)' }}>Attendance by event</h2>
+          <EventAttendanceChart
+            data={perEvent.map((item) => ({ event: eventTypeLabel(item.type), invited: item.invited, attending: item.people }))}
+          />
         </div>
       )}
 
