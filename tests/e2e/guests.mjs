@@ -380,21 +380,58 @@ await step('Dashboard: per-event chart with invited and attending bars', async (
   const chart = page.locator('[data-chart]');
   await chart.locator('.recharts-bar-rectangle').first().waitFor({ timeout: 10000 });
   const invitedEvents = Number(db(`SELECT (bool_or(invite_lamaran))::int + (bool_or(invite_akad))::int + (bool_or(invite_resepsi))::int FROM guests`));
-  const ticks = await chart.locator('.recharts-xAxis .recharts-cartesian-axis-tick-value').allTextContents();
+  const ticks = await chart.locator('.recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value').allTextContents();
   assert(ticks.length === invitedEvents, `x-axis events: ${ticks.join(', ')} (expected ${invitedEvents})`);
   const legend = await chart.textContent();
   assert(legend.includes('Invited guests') && legend.includes('Attending (people)'), `legend: ${legend}`);
+});
+await step('Dashboard chart: legend follows the bar order, axis labels use the admin muted colour', async () => {
+  const chart = page.locator('[data-chart]');
+  const legend = await chart.locator('.recharts-legend-wrapper').textContent();
+  assert(legend === 'Invited guestsAttending (people)', `legend order: ${legend}`);
+  const { fills, muted } = await chart.evaluate((el) => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--adm-text-muted)';
+    el.appendChild(probe);
+    const muted = getComputedStyle(probe).color;
+    probe.remove();
+    const fills = [...el.querySelectorAll('.recharts-cartesian-axis-tick-value')].map((t) => getComputedStyle(t).fill);
+    return { fills, muted };
+  });
+  assert(fills.length > 0 && fills.every((f) => f === muted), `axis label fill ${fills.join(', ')} vs muted ${muted}`);
 });
 await step('Dashboard chart: y-axis ends at the tallest bar, evenly spaced, no empty steps on top', async () => {
   // Tallest value, read from the per-event cards ("N attending · M invited").
   const cards = await page.locator('.admin-card').filter({ hasText: /attending · \d+ invited/ }).allTextContents();
   const max = Math.max(...cards.flatMap((t) => (t.match(/(\d+) attending · (\d+) invited/) || []).slice(1).map(Number)));
-  const yTicks = (await page.locator('[data-chart] .recharts-yAxis .recharts-cartesian-axis-tick-value').allTextContents()).map(Number);
+  const yTicks = (await page.locator('[data-chart] .recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value').allTextContents()).map(Number);
   const step = yTicks[1] - yTicks[0];
   assert(yTicks[0] === 0 && step > 0, `y ticks: ${yTicks.join(', ')}`);
   assert(yTicks.every((v, i) => v === i * step), `uneven y ticks: ${yTicks.join(', ')}`);
   const top = yTicks[yTicks.length - 1];
   assert(top >= max && top - step < Math.max(max, 1), `y-axis top ${top} for tallest bar ${max} (ticks ${yTicks.join(', ')})`);
+});
+await step('Dashboard chart: hovering an event shows both numbers in the tooltip, 0 included', async () => {
+  // Expected numbers come from the per-event cards ("<event>N attending · M invited").
+  const cards = await page.locator('.admin-card').filter({ hasText: /attending · \d+ invited/ }).allTextContents();
+  const expected = cards
+    .map((t) => t.match(/^(.*?)(\d+) attending · (\d+) invited$/))
+    .filter(Boolean)
+    .map(([, event, people, invited]) => ({ event, people, invited }));
+  assert(expected.length > 0 && expected.some((e) => e.people === '0' || e.invited === '0'), `need a 0 in the data: ${cards.join(' | ')}`);
+  const chart = page.locator('[data-chart]');
+  const plot = await chart.locator('.recharts-cartesian-grid').boundingBox();
+  const seen = [];
+  for (const { event, people, invited } of expected) {
+    const tick = await chart.locator('.recharts-cartesian-axis-tick-value', { hasText: event }).first().boundingBox();
+    await page.mouse.move(tick.x + tick.width / 2, plot.y + plot.height / 2);
+    const tooltip = chart.locator('.recharts-tooltip-wrapper').filter({ hasText: event });
+    await tooltip.waitFor({ timeout: 5000 });
+    const text = await tooltip.textContent();
+    assert(text.includes(`Invited guests${invited}`) && text.includes(`Attending (people)${people}`), `${event}: "${text}"`);
+    seen.push(`${event} ${invited} invited / ${people} attending`);
+  }
+  return seen.join(', ');
 });
 
 // ---------- Regression ----------
