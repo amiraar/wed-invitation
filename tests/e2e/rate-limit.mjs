@@ -46,6 +46,18 @@ try {
     assert(statuses.join() === '401,401,401,401,401,429', statuses.join());
   });
 
+  await step('A 429 says in Retry-After how many seconds are left in the window', async () => {
+    const res = await fetch(`${BASE}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.7' },
+      body: JSON.stringify({ username: 'admin', password: 'wrong-password-123' })
+    });
+    const retryAfter = res.headers.get('retry-after');
+    assert(res.status === 429, `status ${res.status}`);
+    // Login window is 15 minutes and it started a moment ago.
+    assert(/^\d+$/.test(retryAfter ?? '') && Number(retryAfter) > 800 && Number(retryAfter) <= 900, `Retry-After ${retryAfter}`);
+  });
+
   await step('The limit also holds on another server instance', async () => {
     const status = await login(SECOND, '203.0.113.7');
     assert(status === 429, `status ${status}`);
