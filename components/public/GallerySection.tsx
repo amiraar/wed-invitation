@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { fadeUpVariant, staggerContainerVariant } from '@/lib/motion';
 import SectionHeading from './SectionHeading';
 import type { GalleryItem, GalleryLayout } from '@/lib/types';
