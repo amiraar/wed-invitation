@@ -1,7 +1,9 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Image from 'next/image';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
+import { animate, createScope, splitText, stagger, utils } from 'animejs';
 import { fadeUpVariant, staggerContainerVariant } from '@/lib/motion';
 import { OrnamentDivider } from './Ornament';
 
@@ -11,13 +13,43 @@ type Props = {
   coverImageUrl: string;
   dateLabel: string;
   venueLine: string;
+  /** True once the guest has opened the cover; the names are revealed then, not behind the cover. */
+  opened: boolean;
 };
+
+// Letters start rising as the cover's curtains part (they slide out after 0.25s, over 1s).
+const REVEAL_START_MS = 600;
+
+/** Reveals both names letter by letter with Anime.js once the cover opens. */
+function useNameReveal(opened: boolean) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const groomRef = useRef<HTMLHeadingElement>(null);
+  const brideRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (!opened) return;
+    const scope = createScope({ root: rootRef, mediaQueries: { reduceMotion: '(prefers-reduced-motion: reduce)' } }).add(
+      (self) => {
+        if (self?.matches.reduceMotion || !groomRef.current || !brideRef.current) return;
+        // splitText keeps a visually hidden copy of each name for screen readers and hides the letters.
+        const chars = [...splitText(groomRef.current, { chars: true }).chars, ...splitText(brideRef.current, { chars: true }).chars];
+        utils.set(chars, { opacity: 0, y: '0.35em' });
+        animate(chars, { opacity: 1, y: 0, duration: 900, ease: 'outExpo', delay: stagger(45, { start: REVEAL_START_MS }) });
+      }
+    );
+    // Reverts the animations and the split, restoring the original headings.
+    return () => scope.revert();
+  }, [opened]);
+
+  return { rootRef, groomRef, brideRef };
+}
 
 function Divider() {
   return <OrnamentDivider className="text-hero-text/50" />;
 }
 
-export default function HeroSection({ groomName, brideName, coverImageUrl, dateLabel, venueLine }: Props) {
+export default function HeroSection({ groomName, brideName, coverImageUrl, dateLabel, venueLine, opened }: Props) {
+  const { rootRef, groomRef, brideRef } = useNameReveal(opened);
   return (
     <section
       id="hero"
@@ -51,6 +83,7 @@ export default function HeroSection({ groomName, brideName, coverImageUrl, dateL
       )}
 
       <motion.div
+        ref={rootRef}
         className="relative z-10 flex flex-col items-center"
         variants={staggerContainerVariant}
         initial="hidden"
@@ -68,6 +101,7 @@ export default function HeroSection({ groomName, brideName, coverImageUrl, dateL
         </motion.div>
 
         <motion.h1
+          ref={groomRef}
           variants={fadeUpVariant}
           className="font-display font-light italic text-[var(--hero-text)]"
           style={{ fontSize: 'clamp(2.75rem, 9vw, 6.75rem)', lineHeight: 0.95 }}
@@ -83,6 +117,7 @@ export default function HeroSection({ groomName, brideName, coverImageUrl, dateL
         </motion.p>
 
         <motion.h1
+          ref={brideRef}
           variants={fadeUpVariant}
           className="mb-7 font-display font-light italic text-[var(--hero-text)]"
           style={{ fontSize: 'clamp(2.75rem, 9vw, 6.75rem)', lineHeight: 0.95 }}

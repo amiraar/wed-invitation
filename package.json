@@ -13,15 +13,19 @@
     "@dnd-kit/sortable": "^10",
     "@neondatabase/serverless": "^0.9.0",
     "@vercel/blob": "^2.8.2",
+    "animejs": "^5.1.0",
     "bcryptjs": "^2.4.3",
+    "clsx": "^2.1.1",
     "exceljs": "^4.4.0",
-    "framer-motion": "^11.0.0",
     "jose": "^6.2.3",
     "jsonwebtoken": "^9.0.0",
+    "motion": "^15.0.3",
     "next": "^16.4.5",
     "papaparse": "^5.7.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
+    "recharts": "^2.15.4",
+    "tailwind-merge": "^2.6.2",
     "tailwindcss": "^3.4.0",
     "zod": "^4.6.7"
   },
@@ -40,7 +44,9 @@
   },
   "overrides": {
     "uuid": "^11.1.1",
-    "@vercel/cli-config": "0.3.8"
+    "@vercel/cli-config": "0.3.8",
+    "react-is": "19.2.6",
+    "unzipper": "^0.12.5"
   },
   "ts-node": {
     "compilerOptions": {

@@ -113,12 +113,29 @@ await step('Public /: all three active events shown', async () => {
   await cover().waitFor({ state: 'detached', timeout: 8000 });
   assert((await page.locator('#events article').count()) === 3, 'not 3 cards');
 });
+await step('Hero names: letters split only after opening, end fully shown, headings keep their names', async () => {
+  await page.goto(BASE + '/');
+  await cover().waitFor();
+  assert((await page.locator('#hero [data-char]').count()) === 0, 'names split before opening');
+  await page.getByRole('button', { name: 'Open Invitation' }).click();
+  await cover().waitFor({ state: 'detached', timeout: 8000 });
+  const chars = page.locator('#hero h1 [data-char]');
+  const count = await chars.count();
+  assert(count === 'Amirul'.length + 'Nara'.length, `split letters: ${count}`);
+  await page.waitForTimeout(2500);
+  const hidden = await chars.evaluateAll((els) => els.filter((el) => getComputedStyle(el).opacity !== '1').length);
+  assert(hidden === 0, `${hidden} letters not fully shown`);
+  for (const name of ['Amirul', 'Nara']) {
+    assert((await page.getByRole('heading', { level: 1, name, exact: true }).count()) === 1, `heading "${name}" not announced`);
+  }
+});
 await step('Reduced motion: cover still opens', async () => {
   const rm = await browser.newContext({ reducedMotion: 'reduce' });
   const p = await rm.newPage();
   await p.goto(BASE + '/');
   await p.getByRole('button', { name: 'Open Invitation' }).click();
   await p.locator('[data-cover]').waitFor({ state: 'detached', timeout: 8000 });
+  assert((await p.locator('#hero [data-char]').count()) === 0, 'hero names split with reduced motion');
   await rm.close();
 });
 await step('Without JavaScript the cover is hidden (noscript style in HTML)', async () => {
