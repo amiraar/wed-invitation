@@ -45,7 +45,7 @@
   "overrides": {
     "uuid": "^11.1.1",
     "@vercel/cli-config": "0.3.8",
-    "react-is": "19.2.6",
+    "react-is": "19.3.1",
     "unzipper": "^0.12.5"
   },
   "ts-node": {
