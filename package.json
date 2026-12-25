@@ -41,7 +41,7 @@
     "postcss": "^8.5.35",
     "ts-node": "^10.9.2",
     "tsx": "^4.23.16",
-    "typescript": "^5.4.5"
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "uuid": "^11.1.1",
